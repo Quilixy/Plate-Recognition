@@ -1,0 +1,3 @@
+Mimari,mAP50 (Doğruluk),Hız (ms/resim),Model Boyutu
+YOLO11 (CNN),0.995,49.92578976997234,Küçük (Nano)
+RT-DETR (Transformer),0.9948011073147618,368.5121097186011,Büyük (Large)
