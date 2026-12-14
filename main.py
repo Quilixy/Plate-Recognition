@@ -1,111 +1,112 @@
+"""Gerçek zamanlı plaka tanıma (kamera, video dosyası veya tek görüntü).
+
+Hat: tespit (YOLO11n / RT-DETR) -> ByteTrack takip -> %10 kenar payı ->
+ön işleme -> OCR (EasyOCR / PaddleOCR) -> Türk plaka formatı düzeltmesi ->
+kimlik başına oylama. Kesinleşen plakalar results/logs altına CSV olarak yazılır.
+
+Kullanım:
+  python main.py                                   # web kamerası
+  python main.py --source video.mp4 --save cikti.mp4
+  python main.py --source araba.jpg
+  python main.py --detector rtdetr-l --ocr paddleocr
+Çıkış: q
+"""
+import argparse
+from datetime import datetime
+from pathlib import Path
+
 import cv2
-import easyocr
-from ultralytics import YOLO,RTDETR
-import numpy as np
-from collections import deque, Counter
 
-# YOLO modelini yükle (kendi eğittiğin model dosyası)
-model = YOLO("train11/weights/best.pt")
-#model = RTDETR("runs/train/rtdetr_fast4/weights/best.pt")
+from plate.config import MODELS, RESULTS_DIR
+from plate.pipeline import PlateRecognizer, draw
+from plate.preprocess import PRESETS
 
-# EasyOCR
-reader = easyocr.Reader(['en'])
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp"}
 
-# Kamera başlat
-cap = cv2.VideoCapture(0)
-if not cap.isOpened():
-    print("Kamera açılamadı.")
-    exit()
 
-# Kararlı plaka tanıma için buffer
-recent_plates = deque(maxlen=10)
-stable_plate = ""
-
-while True:
-    ret, frame = cap.read()
-    if not ret:
-        print("Kamera görüntüsü alınamadı.")
-        break
-
-    # YOLO ile plaka tespiti
-    results = model.predict(source=frame, conf=0.5, classes=0, verbose=False)
-    boxes = results[0].boxes.xyxy.cpu().numpy()
-
-    for box in boxes:
-        x1, y1, x2, y2 = map(int, box)
-        plate_img = frame[y1:y2, x1:x2]
-
-        if plate_img.size == 0:
-            continue
-
-        # Görüntü iyileştirme
-        # 1. Resmi daha çok büyüt (OCR küçük yazıları sevmez)
-        plate_img = cv2.resize(plate_img, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
-
-# 2. Griye çevir
-        gray = cv2.cvtColor(plate_img, cv2.COLOR_BGR2GRAY)
-
-# 3. Gürültü temizleme (Telefondaki piksellenmeyi azaltır)
-        gray = cv2.bilateralFilter(gray, 11, 17, 17)
-
-# 4. Threshold (Siyah-Beyaz ayrımı)
-# Otsu yöntemi genelde plakada daha iyi sonuç verir
-        ret, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-
-# 5. Opsiyonel: Harfleri kalınlaştır (Eğer silik çıkıyorsa)
-        kernel = np.ones((1,1), np.uint8) # Gerekirse (2,2) yap
-        thresh = cv2.dilate(thresh, kernel, iterations=1)
-
-# OCR Kısmını da güncelle (Daha detaylı okuma için)
-# paragraph=False: Satır satır değil kelime kelime bak demek.
-# width_ths: Harfler arası boşluk toleransı.
-        ocr_result = reader.readtext(thresh, paragraph=False, width_ths=0.8) 
-
-# Sonuçları birleştirirken boşluk ekleyerek birleştir
-        plate_text = " ".join([text for (_, text, prob) in ocr_result if prob > 0.3])
-        
-
-        # OCR işlemi
-        ocr_result = reader.readtext(thresh, paragraph=False, width_ths=0.7)
-        sorted_text = sorted(ocr_result, key=lambda x: x[0][0][0])
-        plate_text = "".join([text for (_, text, prob) in sorted_text if prob > 0.8])
-
-        # Kararlılık filtresi
-        if plate_text:
-            recent_plates.append(plate_text)
-            most_common = Counter(recent_plates).most_common(1)[0]
-            if most_common[1] >= 3:  # En az 3 kez arka arkaya aynıysa
-                stable_plate = most_common[0]
-
-        # Plaka çerçevesi
-        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 255), 3)
-
-        # Yazı için konum ve arka plan kutusu
-        text_position = (x1, y1 - 15)
-        text_size, _ = cv2.getTextSize(stable_plate, cv2.FONT_HERSHEY_SIMPLEX, 1.5, 3)
-        text_w, text_h = text_size
-        cv2.rectangle(frame, (text_position[0] - 5, text_position[1] - text_h - 10),
-                      (text_position[0] + text_w + 5, text_position[1] + 10),
-                      (0, 0, 0), -1)
-
-        # Plaka yazısı
-        cv2.putText(frame, stable_plate, text_position,
-                    cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255, 255, 255), 3)
-
-    # Ekranı sığdır
-    max_width = 1200
+def fit(frame, max_w=1280):
     h, w = frame.shape[:2]
-    if w > max_width:
-        scale = max_width / w
-        frame = cv2.resize(frame, (int(w * scale), int(h * scale)))
-    cv2.namedWindow("Plate Detection", cv2.WINDOW_NORMAL) #kamera penceresini tam ekran yapar
-    # Görüntüyü göster
-    cv2.imshow("Plate Detection", frame)
+    return cv2.resize(frame, (max_w, int(h * max_w / w))) if w > max_w else frame
 
-    # Çıkış: 'q' tuşu
-    if cv2.waitKey(1) & 0xFF == ord('q'):
-        break
 
-# Temizlik
-cap.release()
-cv2.destroyAllWindows()
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--source", default="0", help="kamera numarası, video veya görüntü yolu")
+    ap.add_argument("--detector", choices=list(MODELS), default="yolo11n")
+    ap.add_argument("--weights", help="özel ağırlık dosyası (.pt)")
+    ap.add_argument("--ocr", choices=["easyocr", "paddleocr"], default="easyocr")
+    ap.add_argument("--preset", choices=list(PRESETS), default="klasik")
+    ap.add_argument("--conf", type=float, default=0.4)
+    ap.add_argument("--ocr-every", type=int, default=5, help="her izlenen plaka için kaç karede bir OCR")
+    ap.add_argument("--min-votes", type=int, default=2, help="plakanın kesinleşmesi için gereken oy")
+    ap.add_argument("--save", help="işlenmiş videoyu/görüntüyü kaydet")
+    ap.add_argument("--no-show", action="store_true", help="pencere açma")
+    ap.add_argument("--cpu", action="store_true")
+    args = ap.parse_args()
+
+    log = RESULTS_DIR / "logs" / f"plakalar_{datetime.now():%Y%m%d_%H%M%S}.csv"
+    rec = PlateRecognizer(detector=args.detector, weights=args.weights, ocr=args.ocr,
+                          preset=args.preset, conf=args.conf, ocr_every=args.ocr_every,
+                          min_votes=args.min_votes, gpu=not args.cpu, log_path=log)
+
+    src = Path(args.source)
+    if src.suffix.lower() in IMAGE_EXTS:
+        img = cv2.imread(str(src))
+        dets = rec.process_image(img)
+        for d in dets:
+            print(f"{d.text:12s}  format={'geçerli' if d.confirmed else 'geçersiz'}  "
+                  f"tespit güveni={d.det_conf:.2f}")
+        out = draw(img, dets)
+        if args.save:
+            cv2.imwrite(args.save, out)
+        if not args.no_show:
+            cv2.imshow("Plaka Tanima", fit(out))
+            cv2.waitKey(0)
+        return
+
+    cap = cv2.VideoCapture(int(args.source) if args.source.isdigit() else args.source)
+    if not cap.isOpened():
+        raise SystemExit(f"Kaynak açılamadı: {args.source}")
+    writer = None
+    if args.save:
+        fps = cap.get(cv2.CAP_PROP_FPS) or 25
+        w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        writer = cv2.VideoWriter(args.save, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+
+    seen = set()
+    tick, fps_disp = cv2.getTickCount(), 0.0
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        dets = rec.process_frame(frame)
+        for d in dets:
+            if d.confirmed and (d.track_id, d.text) not in seen:
+                seen.add((d.track_id, d.text))
+                print(f"[#{d.track_id}] {d.text}")
+        draw(frame, dets)
+
+        now = cv2.getTickCount()
+        fps_disp = 0.9 * fps_disp + 0.1 * cv2.getTickFrequency() / (now - tick)
+        tick = now
+        cv2.putText(frame, f"FPS {fps_disp:.1f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1,
+                    (0, 255, 255), 2)
+        if writer:
+            writer.write(frame)
+        if not args.no_show:
+            cv2.imshow("Plaka Tanima", fit(frame))
+            if cv2.waitKey(1) & 0xFF == ord("q"):
+                break
+
+    cap.release()
+    if writer:
+        writer.release()
+    cv2.destroyAllWindows()
+    print(f"\nKesinleşen plakalar ({len(rec.summary())}):")
+    for r in rec.summary():
+        print(f"  #{r['track_id']:<4} {r['plaka']:12s} oy {r['oy']}/{r['toplam_okuma']}")
+    print(f"Kayıt: {log}")
+
+
+if __name__ == "__main__":
+    main()

@@ -173,9 +173,21 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
-# Cursor  
-#  Cursor is an AI-powered code editor.`.cursorignore` specifies files/directories to 
-#  exclude from AI features like autocomplete and code analysis. Recommended for sensitive data
-#  refer to https://docs.cursor.com/context/ignore-files
-.cursorignore
-.cursorindexingignore
+# --- Proje ---
+# Ham Kaggle verisi ve bölünmüş görüntüler (split_dataset.py yeniden üretir)
+archive/
+dataset/images/
+dataset/labels/
+dataset/*.cache
+dataset/**/*.cache
+# Üretilen ara dosyalar
+data/ocr_crops/
+results/robustness/data/
+results/robustness/val/
+results/logs/
+runs/v2/*/weights/last.pt
+data/ocr_gt_kontrol/
+# Rapor ve sunum dosyaları (depoya konmaz)
+*.docx
+*.pdf
+results/gece_durum.txt

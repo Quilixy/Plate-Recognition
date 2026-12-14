@@ -1,0 +1,39 @@
+﻿hat,bozulma,siddet,plaka_dogrulugu,n
+klasik,temiz,0,0.39933993399339934,303
+tam (eğiklik düzeltmeli),temiz,0,0.38283828382838286,303
+klasik,gauss_gurultu,1,0.46204620462046203,303
+tam (eğiklik düzeltmeli),gauss_gurultu,1,0.38283828382838286,303
+klasik,gauss_gurultu,2,0.4521452145214521,303
+tam (eğiklik düzeltmeli),gauss_gurultu,2,0.30033003300330036,303
+klasik,gauss_gurultu,3,0.43564356435643564,303
+tam (eğiklik düzeltmeli),gauss_gurultu,3,0.3234323432343234,303
+klasik,gauss_bulaniklik,1,0.39603960396039606,303
+tam (eğiklik düzeltmeli),gauss_bulaniklik,1,0.37293729372937295,303
+klasik,gauss_bulaniklik,2,0.3201320132013201,303
+tam (eğiklik düzeltmeli),gauss_bulaniklik,2,0.2838283828382838,303
+klasik,gauss_bulaniklik,3,0.19141914191419143,303
+tam (eğiklik düzeltmeli),gauss_bulaniklik,3,0.17491749174917492,303
+klasik,hareket_bulanikligi,1,0.27722772277227725,303
+tam (eğiklik düzeltmeli),hareket_bulanikligi,1,0.3465346534653465,303
+klasik,hareket_bulanikligi,2,0.08250825082508251,303
+tam (eğiklik düzeltmeli),hareket_bulanikligi,2,0.1551155115511551,303
+klasik,hareket_bulanikligi,3,0.013201320132013201,303
+tam (eğiklik düzeltmeli),hareket_bulanikligi,3,0.0429042904290429,303
+klasik,dusuk_isik,1,0.3069306930693069,303
+tam (eğiklik düzeltmeli),dusuk_isik,1,0.36303630363036304,303
+klasik,dusuk_isik,2,0.2871287128712871,303
+tam (eğiklik düzeltmeli),dusuk_isik,2,0.44554455445544555,303
+klasik,dusuk_isik,3,0.132013201320132,303
+tam (eğiklik düzeltmeli),dusuk_isik,3,0.43564356435643564,303
+klasik,jpeg_sikistirma,1,0.38613861386138615,303
+tam (eğiklik düzeltmeli),jpeg_sikistirma,1,0.40264026402640263,303
+klasik,jpeg_sikistirma,2,0.39603960396039606,303
+tam (eğiklik düzeltmeli),jpeg_sikistirma,2,0.3564356435643564,303
+klasik,jpeg_sikistirma,3,0.3234323432343234,303
+tam (eğiklik düzeltmeli),jpeg_sikistirma,3,0.3069306930693069,303
+klasik,dondurme,1,0.22112211221122113,303
+tam (eğiklik düzeltmeli),dondurme,1,0.40594059405940597,303
+klasik,dondurme,2,0.0462046204620462,303
+tam (eğiklik düzeltmeli),dondurme,2,0.264026402640264,303
+klasik,dondurme,3,0.006600660066006601,303
+tam (eğiklik düzeltmeli),dondurme,3,0.19801980198019803,303

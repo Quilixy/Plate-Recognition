@@ -1,0 +1,14 @@
+# PyTorch (CUDA 12.8, RTX 50 serisi dahil) ayrıca kurulur:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+ultralytics>=8.3
+easyocr>=1.7
+paddlepaddle>=3.0
+paddleocr>=3.0
+opencv-python
+numpy>=2.0
+pandas
+matplotlib
+gradio>=5
+lap
+imageio-ffmpeg
+pytest

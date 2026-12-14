@@ -1,7 +1,7 @@
-
-path: dataset  
+path: C:/Users/yldry/Documents/GitHub/Plate-Recognition/dataset
 train: images/train
 val: images/val
+test: images/test
 
 nc: 1
-names: ['plate'] 
+names: ['plate']
